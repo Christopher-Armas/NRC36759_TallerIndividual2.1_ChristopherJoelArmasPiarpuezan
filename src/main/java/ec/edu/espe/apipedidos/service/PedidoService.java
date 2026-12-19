@@ -17,15 +17,15 @@ import reactor.core.publisher.Mono;
 @Service
 public class PedidoService {
 
-    public static final Predicate<Pedido> APROBADO_DESDE_100 =
+    private final Predicate<Pedido> esAprobado =
             pedido -> Pedido.APROBADO.equals(pedido.getEstado()) && pedido.getTotal() >= 100;
 
-    public static final Function<Pedido, String> CLIENTE_EN_MAYUSCULAS =
+    private final Function<Pedido, String> nombreEnMayusculas =
             pedido -> pedido.getCliente().toUpperCase();
 
-    public static final Consumer<Pedido> MOSTRAR_RESUMEN =
-            pedido -> System.out.printf("Pedido %d | %-13s | %8.2f | %s%n",
-                    pedido.getId(), pedido.getCliente(), pedido.getTotal(), pedido.getEstado());
+    private final Consumer<Pedido> imprimirPedido =
+            pedido -> System.out.println("Pedido " + pedido.getId() + " | " + pedido.getCliente()
+                    + " | " + pedido.getTotal() + " | " + pedido.getEstado());
 
     private final List<Pedido> pedidos = List.of(
             new Pedido(1L, "Mateo Salazar", 180.00, Pedido.APROBADO),
@@ -40,13 +40,13 @@ public class PedidoService {
 
     public PedidoService() {
         System.out.println(mensajeEstado.get());
-        pedidos.forEach(MOSTRAR_RESUMEN);
+        pedidos.forEach(imprimirPedido);
     }
 
     public List<String> clientesAprobados() {
         return pedidos.stream()
-                .filter(APROBADO_DESDE_100)
-                .map(CLIENTE_EN_MAYUSCULAS)
+                .filter(esAprobado)
+                .map(nombreEnMayusculas)
                 .distinct()
                 .sorted()
                 .toList();
@@ -58,7 +58,7 @@ public class PedidoService {
 
     public Flux<Pedido> listarAprobados() {
         return Flux.fromIterable(pedidos)
-                .filter(APROBADO_DESDE_100);
+                .filter(esAprobado);
     }
 
     public Mono<Pedido> buscarPorId(Long id) {
